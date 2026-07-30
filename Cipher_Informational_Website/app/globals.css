@@ -349,7 +349,7 @@ body:has(.experiential-hero-fold) .anchored-nav-links a.active {
 .footer-inner a, .footer-inner p { color: #4a5568; font-size: 14px; text-decoration: none; font-weight: 600; margin-bottom: 10px; }
 .footer-inner a:hover { color: #1b5e20; text-decoration: underline; }
 
-@media (max-width: 950px) {
+@media (max-width: 650px) {
     .hero-anchored-nav-bar-global {
         top: 15px ;
         padding: 0 16px ;
