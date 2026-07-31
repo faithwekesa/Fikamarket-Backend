@@ -1,23 +1,23 @@
-from app.database import get_connection
+from sqlalchemy import Column, Integer, Float, String, ForeignKey
+from database import Base, engine
 
-def create_location_tables():
-    with get_connection() as connection:
-        connection.execute('''
-            CREATE TABLE IF NOT EXISTS location (
-                location_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                province TEXT NOT NULL,
-                district TEXT NOT NULL,
-                village TEXT NOT NULL,
-                latitude REAL NOT NULL,
-                longitude REAL NOT NULL,
-                location_type TEXT NOT NULL
-            )
-        ''')
-        connection.execute('''
-            CREATE TABLE IF NOT EXISTS collection_point (
-                collection_point_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                location_id INTEGER NOT NULL,
-                name TEXT NOT NULL,
-                FOREIGN KEY (location_id) REFERENCES location (location_id)
-            )
-        ''')
+class LocationModel(Base):
+    __tablename__ = "location"
+
+    location_id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, nullable=False)
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
+    location_iq_json_output = Column(String, nullable=False)
+
+class CollectionPointModel(Base):
+    __tablename__ = "collection_point"
+
+    collection_point_id = Column(Integer, primary_key=True, index=True)
+    location_id = Column(Integer, ForeignKey("location.location_id", ondelete="CASCADE"), unique=True, nullable=False)
+    farmer_id = Column(Integer, ForeignKey("farmer.farmer_id", ondelete="CASCADE"), unique=True, nullable=False)
+    collection_point_name = Column(String, nullable=False)
+    created_at = Column(String, nullable=False)
+
+def create_table():
+    Base.metadata.create_all(bind=engine, tables=[LocationModel.__table__, CollectionPointModel.__table__])

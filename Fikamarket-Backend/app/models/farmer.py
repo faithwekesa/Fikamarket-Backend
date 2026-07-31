@@ -1,27 +1,17 @@
-from app.database import get_connection
+from sqlalchemy import Column, Integer, String
+from database import Base, engine
 
-def create_farmer_tables():
-    with get_connection() as connection:
-        connection.execute('''
-            CREATE TABLE IF NOT EXISTS farmer (
-                farmer_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                location_id INTEGER NOT NULL,
-                first_name TEXT NOT NULL,
-                last_name TEXT NOT NULL,
-                national_id INTEGER NOT NULL UNIQUE,
-                phone_number TEXT NOT NULL UNIQUE,
-                registration_date TEXT NOT NULL,
-                FOREIGN KEY (location_id) REFERENCES location (location_id)
-            )
-        ''')
-        connection.execute('''
-            CREATE TABLE IF NOT EXISTS notification (
-                notification_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                farmer_id INTEGER,
-                buyer_id INTEGER,
-                trigger_event TEXT NOT NULL,
-                message TEXT NOT NULL,
-                date_sent TEXT NOT NULL,
-                status TEXT NOT NULL
-            )
-        ''')
+class FarmerModel(Base):
+    __tablename__ = "farmer"
+
+    farmer_id = Column(Integer, primary_key=True, index=True)
+    farmer_type = Column(String, nullable=False)
+    first_name = Column(String, nullable=False)
+    last_name = Column(String, nullable=False)
+    national_id = Column(String, unique=True, nullable=False)
+    phone_number = Column(String, unique=True, nullable=False)
+    password_hash = Column(String, nullable=False)
+    registration_date = Column(String, nullable=False)
+
+def create_table():
+    Base.metadata.create_all(bind=engine, tables=[FarmerModel.__table__])

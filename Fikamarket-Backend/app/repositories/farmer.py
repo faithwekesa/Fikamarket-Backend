@@ -1,37 +1,39 @@
-from app.database import get_connection
+from database import get_db_session
+from app.models.farmer import FarmerModel
 from datetime import datetime
 
-def add_farmer(location_id, first_name, last_name, national_id, phone_number):
-    with get_connection() as connection:
-        cursor = connection.cursor()
-        date_str = str(datetime.now())
-        cursor.execute(
-            "INSERT INTO farmer (location_id, first_name, last_name, national_id, phone_number, registration_date) VALUES (?, ?, ?, ?, ?, ?)",
-            (location_id, first_name, last_name, national_id, phone_number, date_str)
+def add_farmer(data):
+    with get_db_session() as session:
+        db_obj = FarmerModel(
+            farmer_type=data.farmer_type, first_name=data.first_name,
+            last_name=data.last_name, national_id=data.national_id,
+            phone_number=data.phone_number, password_hash=data.password_hash,
+            registration_date=str(datetime.now())
         )
-        return cursor.lastrowid
+        session.add(db_obj)
+        session.flush()
+        return db_obj.farmer_id
 
 def get_farmers():
-    with get_connection() as connection:
-        return connection.execute("SELECT * FROM farmer").fetchall()
+    with get_db_session() as session:
+        rows = session.query(FarmerModel).all()
+        return [row.__dict__ for row in rows]
 
-def update_farmer(farmer_id, first_name, last_name, phone_number):
-    with get_connection() as connection:
-        connection.execute(
-            "UPDATE farmer SET first_name = ?, last_name = ?, phone_number = ? WHERE farmer_id = ?",
-            (first_name, last_name, phone_number, farmer_id)
-        )
+def get_farmer_by_id(farmer_id):
+    with get_db_session() as session:
+        row = session.query(FarmerModel).filter(FarmerModel.farmer_id == farmer_id).first()
+        return row.__dict__ if row else None
 
-def delete_farmer(farmer_id):
-    with get_connection() as connection:
-        connection.execute("DELETE FROM farmer WHERE farmer_id = ?", (farmer_id,))
+def edit_farmer(farmer_id, data):
+    with get_db_session() as session:
+        db_obj = session.query(FarmerModel).filter(FarmerModel.farmer_id == farmer_id).first()
+        if db_obj:
+            db_obj.farmer_type = data.farmer_type
+            db_obj.first_name = data.first_name
+            db_obj.last_name = data.last_name
+            db_obj.phone_number = data.phone_number
+    return get_farmer_by_id(farmer_id)
 
-def add_notification(farmer_id, buyer_id, trigger_event, message, status):
-    with get_connection() as connection:
-        cursor = connection.cursor()
-        date_str = str(datetime.now())
-        cursor.execute(
-            "INSERT INTO notification (farmer_id, buyer_id, trigger_event, message, date_sent, status) VALUES (?, ?, ?, ?, ?, ?)",
-            (farmer_id, buyer_id, trigger_event, message, date_str, status)
-        )
-        return cursor.lastrowid
+def remove_farmer(farmer_id):
+    with get_db_session() as session:
+        session.query(FarmerModel).filter(FarmerModel.farmer_id == farmer_id).delete()

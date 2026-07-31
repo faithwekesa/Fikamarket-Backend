@@ -1,20 +1,29 @@
 from pydantic import BaseModel
 from typing import Optional
 
-class Buyer(BaseModel):
-    buyer_id: Optional[int] = None
-    location_id: int
-    company_name: Optional[str] = None
+class BuyerCreate(BaseModel):
+    buyer_type: str
     first_name: str
     last_name: str
-    email: str
+    company_name: Optional[str] = None
+    contact_person_name: str
     phone_number: str
-    password: str
-    registration_date: Optional[str] = None
+    password_hash: str
 
-class Cart(BaseModel):
-    cart_id: Optional[int] = None
+class BuyerUpdate(BaseModel):
+    buyer_type: str
+    first_name: str
+    last_name: str
+    company_name: Optional[str] = None
+    contact_person_name: str
+    phone_number: str
+
+class BuyerResponse(BaseModel):
     buyer_id: int
-    created_at: Optional[str] = None
-    updated_at: Optional[str] = None
-    cart_status: str
+    buyer_type: str
+    first_name: str
+    last_name: str
+    company_name: Optional[str] = None
+    contact_person_name: str
+    phone_number: str
+    created_at: str

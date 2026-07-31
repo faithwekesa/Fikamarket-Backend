@@ -1,28 +1,18 @@
-from app.database import get_connection
+from sqlalchemy import Column, Integer, String
+from database import Base, engine
 
-def create_buyer_tables():
-    with get_connection() as connection:
-        connection.execute('''
-            CREATE TABLE IF NOT EXISTS buyer (
-                buyer_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                location_id INTEGER NOT NULL,
-                company_name TEXT,
-                first_name TEXT NOT NULL,
-                last_name TEXT NOT NULL,
-                email TEXT NOT NULL,
-                phone_number TEXT NOT NULL UNIQUE,
-                password TEXT NOT NULL,
-                registration_date TEXT NOT NULL,
-                FOREIGN KEY (location_id) REFERENCES location (location_id)
-            )
-        ''')
-        connection.execute('''
-            CREATE TABLE IF NOT EXISTS cart (
-                cart_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                buyer_id INTEGER NOT NULL,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                cart_status TEXT NOT NULL,
-                FOREIGN KEY (buyer_id) REFERENCES buyer (buyer_id)
-            )
-        ''')
+class BuyerModel(Base):
+    __tablename__ = "buyer"
+
+    buyer_id = Column(Integer, primary_key=True, index=True)
+    buyer_type = Column(String, nullable=False)
+    first_name = Column(String, nullable=False)
+    last_name = Column(String, nullable=False)
+    company_name = Column(String, nullable=True)
+    contact_person_name = Column(String, nullable=False)
+    phone_number = Column(String, unique=True, nullable=False)
+    password_hash = Column(String, nullable=False)
+    created_at = Column(String, nullable=False)
+
+def create_table():
+    Base.metadata.create_all(bind=engine, tables=[BuyerModel.__table__])

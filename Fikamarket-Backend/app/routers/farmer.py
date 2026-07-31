@@ -1,36 +1,34 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 from typing import List
-from app.schemas.farmer import Farmer, Notification
+from app.schemas.farmer import FarmerCreate, FarmerUpdate, FarmerResponse
 from app.repositories import farmer as repo
 
-router = APIRouter(prefix="/farmers", tags=["farmers"])
+router = APIRouter(prefix="/farmers", tags=["Farmers Operations"])
 
-@router.post("/")
-def register_farmer(farmer: Farmer):
-    generated_id = repo.add_farmer(
-        farmer.location_id, farmer.first_name, farmer.last_name, 
-        farmer.national_id, farmer.phone_number
-    )
-    farmer.farmer_id = generated_id
-    return {"message": "Farmer registered successfully", "farmer": farmer}
+@router.post("/", response_model=FarmerResponse, status_code=status.HTTP_201_CREATED)
+def create_farmer(farmer: FarmerCreate):
+    new_id = repo.add_farmer(farmer)
+    return repo.get_farmer_by_id(new_id)
 
-@router.get("/")
-def list_farmers():
-    courses = repo.get_farmers()
-    return [Farmer(**dict(row)) for row in courses]
+@router.get("/", response_model=List[FarmerResponse])
+def read_all_farmers():
+    return repo.get_farmers()
 
-@router.put("/{farmer_id}")
-def edit_farmer(farmer_id: int, farmer: Farmer):
-    repo.update_farmer(farmer_id, farmer.first_name, farmer.last_name, farmer.phone_number)
-    return {"message": "Farmer successfully updated", "farmer": farmer}
+@router.get("/{farmer_id}", response_model=FarmerResponse)
+def read_farmer(farmer_id: int):
+    result = repo.get_farmer_by_id(farmer_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Farmer not found")
+    return result
 
-@router.delete("/{farmer_id}")
-def remove_farmer(farmer_id: int):
-    repo.delete_farmer(farmer_id)
-    return {"message": "Farmer deleted successfully"}
+@router.put("/{farmer_id}", response_model=FarmerResponse)
+def update_farmer(farmer_id: int, farmer: FarmerUpdate):
+    if not repo.get_farmer_by_id(farmer_id):
+        raise HTTPException(status_code=404, detail="Farmer not found")
+    return repo.edit_farmer(farmer_id, farmer)
 
-@router.post("/notifications")
-def trigger_notification(n: Notification):
-    generated_id = repo.add_notification(n.farmer_id, n.buyer_id, n.trigger_event, n.message, n.status)
-    n.notification_id = generated_id
-    return {"message": "Notification sent successfully", "notification": n}
+@router.delete("/{farmer_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_farmer(farmer_id: int):
+    if not repo.get_farmer_by_id(farmer_id):
+        raise HTTPException(status_code=404, detail="Farmer not found")
+    repo.remove_farmer(farmer_id)

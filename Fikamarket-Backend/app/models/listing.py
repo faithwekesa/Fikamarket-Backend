@@ -1,65 +1,55 @@
-from app.database import get_connection
+from sqlalchemy import Column, Integer, Float, String, ForeignKey
+from database import Base, engine
 
-def create_listing_tables():
-    with get_connection() as connection:
-        connection.execute('''
-            CREATE TABLE IF NOT EXISTS produce_listing (
-                listing_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                farmer_id INTEGER NOT NULL,
-                produce_name INTEGER NOT NULL,
-                quantity REAL NOT NULL,
-                unit_price REAL NOT NULL,
-                date_listed TEXT NOT NULL,
-                status TEXT NOT NULL,
-                FOREIGN KEY (farmer_id) REFERENCES farmer (farmer_id)
-            )
-        ''')
-        connection.execute('''
-            CREATE TABLE IF NOT EXISTS cart_item (
-                cart_item_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                cart_id INTEGER NOT NULL,
-                listing_id INTEGER NOT NULL,
-                quantity INTEGER NOT NULL,
-                added_price REAL NOT NULL,
-                date_added TEXT NOT NULL,
-                FOREIGN KEY (cart_id) REFERENCES cart (cart_id),
-                FOREIGN KEY (listing_id) REFERENCES produce_listing (listing_id)
-            )
-        ''')
-        connection.execute('''
-            CREATE TABLE IF NOT EXISTS payment (
-                payment_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                buyer_id INTEGER NOT NULL,
-                amount_paid REAL NOT NULL,
-                payment_method TEXT NOT NULL,
-                payment_status TEXT NOT NULL,
-                transaction_reference TEXT NOT NULL UNIQUE,
-                payment_date TEXT NOT NULL,
-                FOREIGN KEY (buyer_id) REFERENCES buyer (buyer_id)
-            )
-        ''')
-        connection.execute('''
-            CREATE TABLE IF NOT EXISTS orders (
-                order_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                buyer_id INTEGER NOT NULL,
-                payment_id INTEGER NOT NULL,
-                collection_point_id INTEGER NOT NULL,
-                total_amount REAL NOT NULL,
-                order_status TEXT NOT NULL,
-                order_at TEXT NOT NULL,
-                FOREIGN KEY (buyer_id) REFERENCES buyer (buyer_id),
-                FOREIGN KEY (payment_id) REFERENCES payment (payment_id),
-                FOREIGN KEY (collection_point_id) REFERENCES collection_point (collection_point_id)
-            )
-        ''')
-        connection.execute('''
-            CREATE TABLE IF NOT EXISTS order_item (
-                order_item_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                order_id INTEGER NOT NULL,
-                listing_id INTEGER NOT NULL,
-                final_quantity REAL NOT NULL,
-                final_price_paid REAL NOT NULL,
-                FOREIGN KEY (order_id) REFERENCES orders (order_id),
-                FOREIGN KEY (listing_id) REFERENCES produce_listing (listing_id)
-            )
-        ''')
+class ProduceListingModel(Base):
+    __tablename__ = "produce_listing"
+
+    listing_id = Column(Integer, primary_key=True, index=True)
+    farmer_id = Column(Integer, ForeignKey("farmer.farmer_id", ondelete="CASCADE"), nullable=False)
+    collection_point_id = Column(Integer, ForeignKey("collection_point.collection_point_id", ondelete="CASCADE"), nullable=False)
+    produce_name = Column(String, nullable=False)
+    quantity = Column(Float, nullable=False)
+    unit_of_measurement = Column(String, nullable=False)
+    unit_price = Column(Float, nullable=False)
+    date_listed = Column(String, nullable=False)
+    status = Column(String, nullable=False)
+
+class OrdersModel(Base):
+    __tablename__ = "orders"
+
+    order_id = Column(Integer, primary_key=True, index=True)
+    buyer_id = Column(Integer, ForeignKey("buyer.buyer_id", ondelete="CASCADE"), nullable=False)
+    collection_point_id = Column(Integer, ForeignKey("collection_point.collection_point_id", ondelete="CASCADE"), nullable=False)
+    listing_id = Column(Integer, ForeignKey("produce_listing.listing_id", ondelete="CASCADE"), nullable=False)
+    total_amount = Column(Float, nullable=False)
+    order_status = Column(String, nullable=False)
+    order_at = Column(String, nullable=False)
+    date_of_collection = Column(String, nullable=False)
+
+class PaymentModel(Base):
+    __tablename__ = "payment"
+
+    payment_id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey("orders.order_id", ondelete="CASCADE"), unique=True, nullable=False)
+    amount_paid = Column(Float, nullable=False)
+    payment_method = Column(String, nullable=False)
+    payment_status = Column(String, nullable=False)
+    transaction_reference = Column(String, unique=True, nullable=False)
+    payment_date = Column(String, nullable=False)
+
+class NotificationModel(Base):
+    __tablename__ = "notification"
+
+    notification_id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, nullable=False)
+    order_id = Column(Integer, ForeignKey("orders.order_id", ondelete="SET NULL"), nullable=True)
+    trigger_event = Column(String, nullable=False)
+    message = Column(String, nullable=False)
+    date_sent = Column(String, nullable=False)
+    status = Column(String, nullable=False)
+
+def create_table():
+    Base.metadata.create_all(bind=engine, tables=[
+        ProduceListingModel.__table__, OrdersModel.__table__, 
+        PaymentModel.__table__, NotificationModel.__table__
+    ])

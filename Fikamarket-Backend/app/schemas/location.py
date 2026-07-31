@@ -1,16 +1,15 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Dict, Any
 
-class Location(BaseModel):
-    location_id: Optional[int] = None
-    province: str
-    district: str
-    village: str
+class LocationCreate(BaseModel):
+    user_id: int
     latitude: float
     longitude: float
-    location_type: str
+    location_iq_json_output: Dict[str, Any]
 
-class CollectionPoint(BaseModel):
-    collection_point_id: Optional[int] = None
+class LocationResponse(BaseModel):
     location_id: int
-    name: str
+    user_id: int
+    latitude: float
+    longitude: float
+    location_iq_json_output: Dict[str, Any]

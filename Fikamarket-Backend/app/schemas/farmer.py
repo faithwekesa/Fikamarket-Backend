@@ -1,20 +1,24 @@
 from pydantic import BaseModel
-from typing import Optional
 
-class Farmer(BaseModel):
-    farmer_id: Optional[int] = None
-    location_id: int
+class FarmerCreate(BaseModel):
+    farmer_type: str
     first_name: str
     last_name: str
-    national_id: int
+    national_id: str
     phone_number: str
-    registration_date: Optional[str] = None
+    password_hash: str
 
-class Notification(BaseModel):
-    notification_id: Optional[int] = None
-    farmer_id: Optional[int] = None
-    buyer_id: Optional[int] = None
-    trigger_event: str
-    message: str
-    date_sent: Optional[str] = None
-    status: str
+class FarmerUpdate(BaseModel):
+    farmer_type: str
+    first_name: str
+    last_name: str
+    phone_number: str
+
+class FarmerResponse(BaseModel):
+    farmer_id: int
+    farmer_type: str
+    first_name: str
+    last_name: str
+    national_id: str
+    phone_number: str
+    registration_date: str

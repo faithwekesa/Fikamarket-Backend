@@ -1,26 +1,28 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 from typing import List
-from app.schemas.location import Location, CollectionPoint
+from app.schemas.location import LocationCreate, LocationResponse
 from app.repositories import location as repo
 
-router = APIRouter(prefix="/locations", tags=["locations"])
+router = APIRouter(prefix="/locations", tags=["Locations Operations"])
 
-@router.post("/")
-def register_location(location: Location):
-    generated_id = repo.add_location(
-        location.province, location.district, location.village, 
-        location.latitude, location.longitude, location.location_type
-    )
-    location.location_id = generated_id
-    return {"message": "Location registered successfully", "location": location}
+@router.post("/", response_model=LocationResponse, status_code=status.HTTP_201_CREATED)
+def create_location(location: LocationCreate):
+    new_id = repo.add_location(location)
+    return repo.get_location_by_id(new_id)
 
-@router.get("/")
-def list_locations():
-    courses = repo.get_locations()
-    return [Location(**dict(row)) for row in courses]
+@router.get("/", response_model=List[LocationResponse])
+def read_all_locations():
+    return repo.get_locations()
 
-@router.post("/collection-points")
-def register_collection_point(cp: CollectionPoint):
-    generated_id = repo.add_collection_point(cp.location_id, cp.name)
-    cp.collection_point_id = generated_id
-    return {"message": "Collection point registered successfully", "collection_point": cp}
+@router.get("/{location_id}", response_model=LocationResponse)
+def read_location(location_id: int):
+    result = repo.get_location_by_id(location_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Location not found")
+    return result
+
+@router.delete("/{location_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_location(location_id: int):
+    if not repo.get_location_by_id(location_id):
+        raise HTTPException(status_code=404, detail="Location not found")
+    repo.remove_location(location_id)
